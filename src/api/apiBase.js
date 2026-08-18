@@ -4,22 +4,10 @@ export default function apiBase(
     onSuccess,
     onError,
     method,
-    urlPath,
+    url,
     data = null,
     contentType = "application/json"
 ) {
-    /*
-     * 巴哈動畫瘋前綴
-     *
-     */
-    const apiRoot = "https://ani.gamer.com.tw";
-
-    /*
-     * 把 apiRoot 和路徑拼接成完整的 URL
-     *
-     */
-    const url = `${apiRoot}${urlPath}`;
-
     /*
      * 定義請求 Headers
      *
@@ -38,7 +26,10 @@ export default function apiBase(
      * 則會把 Query String 存入這個資料結構
      *
      */
-    const config = { headers };
+    const config = {
+        headers,
+        withCredentials: true
+    };
 
     /*
      * 方法是 GET 或 DELETE 就執行第 1 個區域
