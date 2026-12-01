@@ -9,7 +9,7 @@ export default defineConfig({
         monkey({
             entry: "src/main.jsx",
             userscript: {
-                runAt: "document-start",
+                "run-at": "document-idle",
                 icon: "https://vitejs.dev/logo.svg",
                 namespace: "npm/vite-plugin-monkey",
                 match: ["https://ani.gamer.com.tw/animeVideo.php?sn=*"],
