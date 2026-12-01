@@ -1,0 +1,116 @@
+#!/bin/sh
+#
+# ani2mpv-handler（Linux）
+#
+# 開啟 ani2mpv:// 連結：把動畫瘋的影片網址交給 mpv，並在命令列帶上
+# 巴哈姆特 CDN 要求的 Origin header，所以不需要修改 mpv.conf
+#
+# 連結格式（和 mpv-handler 相同，只有 scheme 不同）：
+#
+#   ani2mpv://play/<URL-safe Base64 影片網址>/?v_title=<URL-safe Base64 標題>
+#
+# 只接受 https://bahamut.akamaized.net/ 的影片網址，其他網站傳來的連結一律拒絕
+#
+# 選用設定檔 ${XDG_CONFIG_HOME:-~/.config}/ani2mpv/handler.conf：
+#
+#   mpv=/usr/bin/mpv
+#
+
+set -u
+set -f # 連結內容一律當純文字，不展開萬用字元
+
+ORIGIN="https://ani.gamer.com.tw"
+CDN_PREFIX="https://bahamut.akamaized.net/"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/ani2mpv/handler.conf"
+
+fail() {
+    printf 'ani2mpv-handler: %s\n' "$1" >&2
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send --app-name=ani2mpv "ani2mpv" "$1" 2>/dev/null
+    fi
+    exit 1
+}
+
+# URL-safe Base64（沒有 padding）解碼
+b64url_decode() {
+    case $1 in
+        "" | *[!A-Za-z0-9_-]*) return 1 ;;
+    esac
+    s=$(printf '%s' "$1" | tr '_-' '/+')
+    case $((${#s} % 4)) in
+        1) return 1 ;;
+        2) s="$s==" ;;
+        3) s="$s=" ;;
+    esac
+    printf '%s' "$s" | base64 -d 2>/dev/null
+}
+
+[ $# -ge 1 ] || fail "缺少 ani2mpv:// 連結"
+link=$1
+
+case $link in
+    ani2mpv://play/*) rest=${link#ani2mpv://play/} ;;
+    *) fail "不支援的連結：$link" ;;
+esac
+
+encoded_url=${rest%%[/?]*}
+query=
+case $rest in
+    *\?*) query=${rest#*\?} ;;
+esac
+
+url=$(b64url_decode "$encoded_url") || fail "影片網址解碼失敗"
+
+case $url in
+    "$CDN_PREFIX"*) ;;
+    *) fail "只接受巴哈姆特 CDN 的影片網址：$url" ;;
+esac
+
+# 只允許可見的 ASCII 字元（不含空白）
+# 用 wc -c 計算剩下的位元組，$(...) 會吃掉結尾的換行，不能直接比較字串
+invalid_bytes=$(printf '%s' "$url" | LC_ALL=C tr -d '\041-\176' | wc -c)
+if [ "$invalid_bytes" -ne 0 ]; then
+    fail "影片網址含有不合法的字元"
+fi
+
+title=
+IFS='&'
+for param in $query; do
+    case $param in
+        v_title=*)
+            title=$(b64url_decode "${param#v_title=}") || fail "標題解碼失敗"
+            ;;
+    esac
+done
+unset IFS
+
+title=$(printf '%s' "$title" | LC_ALL=C tr -d '\000-\037\177')
+
+mpv=mpv
+if [ -r "$CONFIG" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+        case $line in
+            mpv=*) mpv=${line#mpv=} ;;
+        esac
+    done <"$CONFIG"
+fi
+
+command -v "$mpv" >/dev/null 2>&1 ||
+    fail "找不到 mpv：$mpv（可在 $CONFIG 設定 mpv=路徑）"
+
+# 從瀏覽器啟動時可能帶著瀏覽器自己的函式庫設定，會讓 mpv 載入失敗
+unset LD_LIBRARY_PATH LD_PRELOAD
+
+set -- "--http-header-fields=Origin: $ORIGIN"
+if [ -n "$title" ]; then
+    set -- "$@" "--force-media-title=$title"
+fi
+
+"$mpv" "$@" -- "$url"
+status=$?
+
+# 0 是正常結束，4 是被訊號中斷（例如 Ctrl+C），其他代表播放失敗
+case $status in
+    0 | 4) ;;
+    *) fail "mpv 播放失敗（錯誤碼 $status），影片網址可能已過期，請回動畫瘋重新按「用 MPV 播放」" ;;
+esac
