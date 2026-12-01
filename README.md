@@ -2,7 +2,7 @@
 
 ani2mpv 是一個篡改猴插件，用於巴哈姆特動畫瘋，可以讓影片跳轉至本地的 MPV 播放器
 
-![](https://github.com/Yooootsuba/ani2mpv/blob/main/src/assets/%E4%BB%98%E8%B2%BB%E6%9C%83%E5%93%A1.png)
+<img width="100%" alt="preview" src="src/assets/preview.png" />
 
 
 ## 功能
@@ -33,9 +33,9 @@ ani2mpv 是一個篡改猴插件，用於巴哈姆特動畫瘋，可以讓影片
 5. 在動畫瘋「用 MPV 播放」按鈕下方的「開啟方式」選單，選擇你安裝的 handler（預設是 ani2mpv-handler，選擇會記住）
 
 
-## 為什麼需要 handler？
+## URL handler 的選擇
 
-巴哈姆特的 CDN 會檢查 `Origin: https://ani.gamer.com.tw` 這個 header，沒有就回傳 403，換成 `Referer` 也不行
+巴哈姆特的 CDN 會檢查 `Origin` header，沒有就回傳 403，換成 `Referer` 也不行
 
 瀏覽器沒辦法直接帶參數啟動 MPV，所以需要一個 handler 接收網頁送出的連結，再幫你開啟 MPV：
 
@@ -50,13 +50,15 @@ ani2mpv 是一個篡改猴插件，用於巴哈姆特動畫瘋，可以讓影片
 
 ## ani2mpv-handler（推薦，免改 mpv.conf）
 
-和 [external-player](https://github.com/LuckyPuppy514/external-player) 的做法一樣，由 handler 在 MPV 命令列帶上 Origin header，所以不需要動 mpv.conf
+模仿 [external-player](https://github.com/LuckyPuppy514/external-player) 的做法，由 handler 在 MPV 指令加上 Origin header
+
+優點是不需要修改 mpv.conf ，減少麻煩，也沒有與其他插件衝突的問題
 
 為了安全，handler 只接受 `https://bahamut.akamaized.net/` 的影片網址，其他網站送來的 `ani2mpv://` 連結會被拒絕
 
 ### Linux
 
-下載本專案後執行：
+執行：
 
 ```
 ./handler/linux/install.sh
@@ -78,7 +80,7 @@ mpv=/path/to/mpv
 
 ### Windows
 
-1. 把 `handler/windows` 資料夾放到固定的位置（安裝後不要再移動）
+1. 把 `handler/windows` 資料夾放到固定的位置
 
 2. 如果 mpv 不在 PATH 裡，編輯 `config.ini` 設定 mpv 的路徑，例如：
 
@@ -88,12 +90,9 @@ mpv=/path/to/mpv
 
    - MPV Lazy：`mpv=D:\MPV_lazy\mpv.exe`
 
-3. 執行 `install.bat` 註冊 `ani2mpv://` 連結（只寫入目前使用者的登錄檔，不需要系統管理員權限）
+3. 執行 `install.bat` 註冊 `ani2mpv://` 連結
 
 移除：執行 `uninstall.bat`
-
-handler 是 PowerShell 腳本，開啟影片時可能會有命令視窗一閃而過
-
 
 ## mpv-handler（需改 mpv.conf）
 
@@ -127,9 +126,9 @@ mpv-handler 沒辦法替 MPV 帶上 Origin header，所以還需要修改 mpv.co
 http-header-fields="origin: https://ani.gamer.com.tw"
 ```
 
-如果你的資料夾底下真的沒有 mpv.conf，也可以從本專案下載一份：
+如果你的資料夾底下真的沒有 mpv.conf，也可以從本專案複製一份：
 
-https://github.com/Yooootsuba/ani2mpv/blob/main/mpv/mpv.conf
+[ani2mpv/mpv/mpv.conf](mpv/mpv.conf)
 
 
 ## 首次安裝 Tampermonkey
