@@ -1,0 +1,2 @@
+# Windows 的 .bat / .ps1 / .ini 需要 CRLF，.ps1 還需要 UTF-8 BOM，不要讓 git 轉換
+handler/windows/* -text

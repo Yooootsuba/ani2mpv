@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { apiEndAd } from "../../api/api";
 
 import { getM3U8 } from "../services/getM3U8";
+import { apiError, showError } from "../../utils/notice";
 
 import { useAtom } from "jotai";
 import { adAtom, videoSnAtom } from "../../atoms/animeAtom";
@@ -53,13 +54,23 @@ export function useAd() {
          *
          */
         if (ad.timer == 0) {
-            apiEndAd(
-                (response) => {
-                    console.log("ani2mpv: 廣告結束");
-                    getM3U8();
-                },
-                (error) => {}
-            );
+            try {
+                apiEndAd(
+                    (response) => {
+                        if (apiError(response)) {
+                            showError("結束廣告失敗", apiError(response));
+                            return;
+                        }
+
+                        console.log("ani2mpv: 廣告結束");
+                        getM3U8();
+                    },
+                    (error) => showError("結束廣告失敗", error)
+                );
+            } catch (error) {
+                // getAd() 是動畫瘋頁面提供的函式，網站改版時可能會不見
+                showError("結束廣告失敗", error);
+            }
         }
     }, [ad]);
 

@@ -12,10 +12,11 @@ import { useVideoSnEffect } from "./hooks/useVideoSnEffect";
 
 import { animeToMpv } from "../utils/animeToMpv";
 
-import { useAtom } from "jotai";
-import { videoUnlockedAtom } from "../atoms/animeAtom";
+import { useAtom, useAtomValue } from "jotai";
+import { noticeAtom, videoUnlockedAtom } from "../atoms/animeAtom";
 
 import { getM3U8 } from "./services/getM3U8";
+import { apiError, clearNotice, showError } from "../utils/notice";
 
 export default function Ani2Mpv() {
     /*
@@ -62,11 +63,17 @@ export default function Ani2Mpv() {
      */
     const onClick = () => {
         /*
+         * 清掉上一次的提示或錯誤訊息
+         *
+         */
+        clearNotice();
+
+        /*
          * videoUrl 已經有了就直接播放
          *
          */
         if (videoUrl) {
-            animeToMpv();
+            animeToMpv(videoUrl);
             return;
         }
 
@@ -83,14 +90,30 @@ export default function Ani2Mpv() {
          * 沒有 videoUrl，不是 VIP 需要先過廣告關卡
          *
          */
-        apiStartAd(
-            (response) => {
-                console.log("ani2mpv: 廣告開始");
-                setAd({ timer: 25, videoSn: videoSn });
-            },
-            (error) => {}
-        );
+        try {
+            apiStartAd(
+                (response) => {
+                    if (apiError(response)) {
+                        showError("開始廣告失敗", apiError(response));
+                        return;
+                    }
+
+                    console.log("ani2mpv: 廣告開始");
+                    setAd({ timer: 25, videoSn: videoSn });
+                },
+                (error) => showError("開始廣告失敗", error)
+            );
+        } catch (error) {
+            // getAd() 是動畫瘋頁面提供的函式，網站改版時可能會不見
+            showError("開始廣告失敗", error);
+        }
     };
+
+    /*
+     * 有提示或錯誤訊息時，優先顯示
+     *
+     */
+    const notice = useAtomValue(noticeAtom);
 
     /*
      * 文字方塊要顯示的內容
@@ -110,5 +133,5 @@ export default function Ani2Mpv() {
         var text = `取得會員資訊中 ...`;
     }
 
-    return <Page onClick={onClick} text={text} />;
+    return <Page onClick={onClick} text={text} notice={notice} />;
 }

@@ -1,15 +1,21 @@
 import React from "react";
 import Box from "@mui/material/Box";
 
-export default function MessageBox({ text }) {
+/*
+ * wrap：提示和錯誤訊息比較長，允許換行，避免超出播放器
+ *
+ */
+export default function MessageBox({ text, error = false, wrap = false }) {
     return (
         <Box
             sx={{
-                color: "white",
+                color: error ? "#FF8A80" : "white",
                 marginTop: "20px",
                 fontSize: "15px",
                 fontWeight: "bold",
-                whiteSpace: "nowrap",
+                whiteSpace: wrap ? "normal" : "nowrap",
+                maxWidth: wrap ? "320px" : "none",
+                overflowWrap: "anywhere",
             }}
         >
             {text}
